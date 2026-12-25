@@ -218,10 +218,17 @@ function shareModal(){
  $('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Ссылка скопирована!')}catch(e){$('shareUrl').select();document.execCommand('copy');toast('Ссылка скопирована!')}};
  $('closeShare').onclick=closeModal;
 }
-function makeShareUrl(){let payload={owner:data.tree.owner,category:data.tree.category||"Привычки близких",questions:data.tree.questions};return location.href.split('#')[0]+'#tree='+btoa(unescape(encodeURIComponent(JSON.stringify(payload))))}
+function makeShareUrl(){let payload={owner:data.tree.owner,category:data.tree.category||"Характер и привычки",questions:data.tree.questions};return location.origin+location.pathname+location.search+'#tree='+encodeURIComponent(JSON.stringify(payload))}
 function loadShared(){
  if(!location.hash.startsWith('#tree='))return false;
- try{let raw=decodeURIComponent(escape(atob(location.hash.slice(6))));let t=JSON.parse(raw);if(!t.owner||!Array.isArray(t.questions)||t.questions.length!==10)throw 0;activeQuiz=t;return true}catch(e){toast('Ссылка на ёлку повреждена');return false}
+ try{
+  const encoded=location.hash.slice(6);
+  let t;
+  try{t=JSON.parse(decodeURIComponent(encoded))}catch(e){t=JSON.parse(decodeURIComponent(escape(atob(encoded))))}
+  if(!t.owner||!Array.isArray(t.questions)||t.questions.length!==10||t.questions.some(q=>!q.q||!Array.isArray(q.opts)||q.opts.length!==4||!Number.isInteger(q.answer)))throw new Error('invalid quiz');
+  activeQuiz=t;
+  return true;
+ }catch(e){activeQuiz=null;toast('Ссылка повреждена или скопирована не полностью');return false}
 }
 function startQuiz(){
  if(!activeQuiz){if(!loadShared()){toast('Сначала открой ссылку на ёлку друга');return}}
