@@ -211,12 +211,34 @@ function showCreatorQuestion(){
  $('replaceQ').onclick=()=>{let used=creatorQuestions.map(x=>x.q);let pool=shuffle(questionCategories[selectedCategory].questions.filter(x=>!used.includes(x.q)));if(!pool.length){toast('Других вопросов в этой категории нет');return}creatorQuestions[creatorIndex]={q:pool[0].q,opts:[...pool[0].opts],answer:null,category:questionCategories[selectedCategory].name};showCreatorQuestion()};
  $('nextQ').onclick=()=>{if(q.answer===null)return;if(creatorIndex<9){creatorIndex++;showCreatorQuestion()}else{data.tree={owner:data.user.name,category:questionCategories[selectedCategory].name,questions:creatorQuestions.map(x=>({...x})),progress:0};data.trees++;save();closeModal();toast('Твоя ёлка создана!');shareModal()}};
 }
-function shareModal(){
- const url=makeShareUrl();
- const tg='https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent('Угадай мои ответы на ёлке друзей!');
- modal(`<div class="share-emblem">↗</div><h2>Твоя ёлка готова!</h2><p class="sub">Скопируй ссылку или отправь её в Telegram. По ней друг откроет именно эту ёлку.</p><label class="sub">Кликабельная ссылка на ёлку</label><a class="share-link" id="shareAnchor" href="${url.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" target="_blank" rel="noopener">${url}</a><input class="field" id="shareUrl" readonly value="${url.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" aria-label="Ссылка для копирования"><div class="row"><button class="btn full" id="copyLink">Скопировать ссылку</button><a class="btn secondary full tg-anchor" id="tgLink" href="${tg}" target="_blank" rel="noopener">Отправить в Telegram</a></div><p class="notice">Ссылка кликабельная и её можно переслать в любой чат.</p><button class="btn ghost full" style="margin-top:12px" id="closeShare">Готово</button>`);
- $('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Ссылка скопирована!')}catch(e){$('shareUrl').select();document.execCommand('copy');toast('Ссылка скопирована!')}};
+async function shareModal(){
+ const longUrl=makeShareUrl();
+ let shortUrl=longUrl;
+ const cacheKey='elka_short_'+btoa(unescape(encodeURIComponent(longUrl))).slice(0,120);
+ try{
+  const cached=localStorage.getItem(cacheKey);
+  if(cached)shortUrl=cached;
+ }catch(e){}
+ const tgBase='https://t.me/share/url?text='+encodeURIComponent('Угадай мои ответы на ёлке друзей!')+'&url=';
+ modal(`<div class="share-emblem">↗</div><h2>Твоя ёлка готова!</h2><p class="sub">Создаю короткую ссылку для друга…</p><label class="sub">Ссылка на ёлку</label><a class="share-link" id="shareAnchor" href="${shortUrl}" target="_blank" rel="noopener">${shortUrl}</a><input class="field" id="shareUrl" readonly value="${shortUrl.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" aria-label="Ссылка для копирования"><div class="row"><button class="btn full" id="copyLink">Скопировать ссылку</button><a class="btn secondary full tg-anchor" id="tgLink" href="${tgBase+encodeURIComponent(shortUrl)}" target="_blank" rel="noopener">Отправить в Telegram</a></div><p class="notice" id="shortStatus">Если сокращение не сработает, останется обычная рабочая ссылка.</p><button class="btn ghost full" style="margin-top:12px" id="closeShare">Готово</button>`);
+ const applyUrl=(u)=>{shortUrl=u;$('shareAnchor').href=u;$('shareAnchor').textContent=u;$('shareUrl').value=u;$('tgLink').href=tgBase+encodeURIComponent(u)};
+ $('copyLink').onclick=async()=>{const value=$('shareUrl').value;try{await navigator.clipboard.writeText(value);toast('Ссылка скопирована!')}catch(e){$('shareUrl').select();document.execCommand('copy');toast('Ссылка скопирована!')}};
  $('closeShare').onclick=closeModal;
+ if(shortUrl!==longUrl){applyUrl(shortUrl);$('shortStatus').textContent='Короткая ссылка готова — отправляй другу!';return}
+ try{
+  const endpoint='https://is.gd/create.php?format=json&url='+encodeURIComponent(longUrl);
+  let response;
+  try{response=await fetch(endpoint)}catch(e){response=await fetch('https://proxy.cors.dev/'+endpoint)}
+  if(!response.ok)throw new Error('shortener unavailable');
+  const result=await response.json();
+  if(result.errorcode||!result.shorturl)throw new Error(result.errormessage||'shortener error');
+  shortUrl=result.shorturl;
+  try{localStorage.setItem(cacheKey,shortUrl)}catch(e){}
+  applyUrl(shortUrl);
+  $('shortStatus').textContent='Короткая ссылка готова — отправляй другу!';
+ }catch(e){
+  $('shortStatus').textContent='Не удалось сократить автоматически. Обычная длинная ссылка всё равно работает.';
+ }
 }
 function makeShareUrl(){let payload={owner:data.tree.owner,category:data.tree.category||"Характер и привычки",questions:data.tree.questions};return location.origin+location.pathname+location.search+'#tree='+encodeURIComponent(JSON.stringify(payload))}
 function loadShared(){
