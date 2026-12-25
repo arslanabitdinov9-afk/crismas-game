@@ -21,7 +21,9 @@ module.exports = async (req, res) => {
     }
 
     const parsed = new URL(target);
-    if (parsed.protocol !== 'https:' || parsed.hostname !== 'crismas-game.vercel.app') {
+    const allowedHost = parsed.hostname === 'crismas-game.vercel.app' ||
+      (parsed.hostname === 'arslanabitdinov9-afk.github.io' && parsed.pathname.startsWith('/crismas-game/'));
+    if (parsed.protocol !== 'https:' || !allowedHost) {
       return res.status(400).json({ error: 'Недопустимый адрес ссылки' });
     }
 
