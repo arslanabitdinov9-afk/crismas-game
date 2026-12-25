@@ -251,8 +251,41 @@ function loadShared(){
   return true;
  }catch(e){activeQuiz=null;toast('Ссылка повреждена или скопирована не полностью');return false}
 }
+function pasteFriendLink(){
+ modal(`<div class="question-meta"><span>ТЕСТ ДРУГА</span><span>ВСТАВЬ ССЫЛКУ</span></div>
+ <h2>Вставь ссылку на ёлку</h2>
+ <p class="sub">Подойдёт полная ссылка или короткая ссылка из Telegram.</p>
+ <input id="friendLinkInput" type="url" placeholder="https://..." style="width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;margin:10px 0">
+ <div class="row"><button class="btn secondary" id="cancelFriendLink">Отмена</button><button class="btn" id="openFriendLink">Начать тест →</button></div>
+ <div class="notice" id="friendLinkError">Вставь ссылку, которую прислал друг.</div>`);
+ $('cancelFriendLink').onclick=closeModal;
+ $('openFriendLink').onclick=()=>{
+  const raw=$('friendLinkInput').value.trim();
+  if(!raw){$('friendLinkError').textContent='Сначала вставь ссылку.';return}
+  let parsed;
+  try{parsed=new URL(raw)}catch(e){$('friendLinkError').textContent='Проверь ссылку: она должна начинаться с https://';return}
+  if(parsed.protocol!=='https:'&&parsed.protocol!=='http:'){$('friendLinkError').textContent='Нужна обычная веб-ссылка.';return}
+  const params=new URLSearchParams(parsed.search);
+  if(params.has('tree')){
+   const encoded=params.get('tree');
+   let payload=null;
+   try{payload=JSON.parse(encoded)}catch(e){try{payload=JSON.parse(decodeURIComponent(encoded))}catch(e2){}}
+   if(payload&&payload.owner&&Array.isArray(payload.questions)&&payload.questions.length===10&&payload.questions.every(q=>q.q&&Array.isArray(q.opts)&&q.opts.length===4&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4)){
+    activeQuiz=payload;closeModal();startQuiz();return;
+   }
+   $('friendLinkError').textContent='В этой ссылке не удалось найти тест. Попроси друга скопировать ссылку заново.';return;
+  }
+  // A short URL must be opened so its redirect can restore the full quiz URL.
+  if(parsed.hostname==='da.gd'||parsed.hostname==='is.gd'||parsed.hostname==='tinyurl.com'){
+   $('friendLinkError').textContent='Открываю короткую ссылку…';
+   location.href=parsed.href;return;
+  }
+  $('friendLinkError').textContent='Не вижу данных ёлки в ссылке. Нужна ссылка именно из кнопки «Поделиться».';
+ };
+ $('friendLinkInput').focus();
+}
 function startQuiz(){
- if(!activeQuiz){if(!loadShared()){toast('Сначала открой ссылку на ёлку друга');return}}
+ if(!activeQuiz){if(!loadShared()){pasteFriendLink();return}}
  if(!data.user){profile();toast('Создай профиль, чтобы оставить игрушку');return}
  quizIndex=0;quizHits=0;quizLocked=false;showQuizQuestion();
 }
@@ -291,7 +324,7 @@ function collection(){
  document.querySelectorAll('[data-equip]').forEach(b=>b.onclick=()=>{data.equipped=b.dataset.equip;save();collection()});$('collClose').onclick=closeModal;
 }
 function profileStats(){profile()}
-$('createBtn').onclick=createTree;$('profileBtn').onclick=profile;$('profileStart').onclick=profile;$('editBtn').onclick=customize;$('shopBtn').onclick=shop;$('collectionBtn').onclick=collection;$('shareBtn').onclick=()=>data.tree?shareModal():toast('Сначала создай ёлку');$('quizBtn').onclick=startQuiz;
+$('createBtn').onclick=createTree;$('profileBtn').onclick=profile;$('profileStart').onclick=profile;$('editBtn').onclick=customize;$('shopBtn').onclick=shop;$('collectionBtn').onclick=collection;$('shareBtn').onclick=()=>data.tree?shareModal():toast('Сначала создай ёлку');$('quizBtn').onclick=pasteFriendLink;
 render();
 if(loadShared()){setTimeout(()=>{if(data.user)startQuiz();else{toast('Тебе прислали ёлку! Создай профиль, чтобы пройти тест.');profile()}},350)}
 </script>
