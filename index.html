@@ -214,7 +214,7 @@ function showCreatorQuestion(){
 async function shareModal(){
  const longUrl=makeShareUrl();
  let shortUrl=longUrl;
- const cacheKey='elka_short_v3_'+longUrl;
+ const cacheKey='elka_short_v4_'+longUrl;
  try{const cached=localStorage.getItem(cacheKey);if(cached)shortUrl=cached}catch(e){}
  const tgBase='https://t.me/share/url?text='+encodeURIComponent('Угадай мои ответы на ёлке друзей!')+'&url=';
  modal(`<div class="share-emblem">↗</div><h2>Твоя ёлка готова!</h2><p class="sub">Подготавливаю короткую ссылку для Telegram…</p><label class="sub">Ссылка на ёлку</label><a class="share-link" id="shareAnchor" href="${shortUrl}" target="_blank" rel="noopener">${shortUrl}</a><input class="field" id="shareUrl" readonly value="${shortUrl.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" aria-label="Короткая ссылка"><div class="row"><button class="btn full" id="copyLink">Скопировать ссылку</button><a class="btn secondary full tg-anchor" id="tgLink" href="${tgBase+encodeURIComponent(shortUrl)}" target="_blank" rel="noopener">Отправить в Telegram</a></div><p class="notice" id="shortStatus">Ссылка будет короткой и откроет именно эту ёлку.</p><button class="btn ghost full" style="margin-top:12px" id="closeShare">Готово</button>`);
@@ -236,12 +236,17 @@ async function shareModal(){
 }
 function makeShareUrl(){let payload={owner:data.tree.owner,category:data.tree.category||"Характер и привычки",questions:data.tree.questions};return location.origin+location.pathname+location.search+'#tree='+encodeURIComponent(JSON.stringify(payload))}
 function loadShared(){
- if(!location.hash.startsWith('#tree='))return false;
  try{
-  const encoded=location.hash.slice(6);
-  let t;
-  try{t=JSON.parse(decodeURIComponent(encoded))}catch(e){t=JSON.parse(decodeURIComponent(escape(atob(encoded))))}
-  if(!t.owner||!Array.isArray(t.questions)||t.questions.length!==10||t.questions.some(q=>!q.q||!Array.isArray(q.opts)||q.opts.length!==4||!Number.isInteger(q.answer)))throw new Error('invalid quiz');
+  let encoded='';
+  if(location.hash.startsWith('#tree=')) encoded=location.hash.slice(6);
+  if(!encoded){const params=new URLSearchParams(location.search);encoded=params.get('tree')||''}
+  if(!encoded)return false;
+  let t=null;
+  const candidates=[encoded];
+  try{candidates.push(decodeURIComponent(encoded))}catch(e){}
+  try{candidates.push(decodeURIComponent(escape(atob(encoded))))}catch(e){}
+  for(const candidate of candidates){try{t=JSON.parse(candidate);break}catch(e){}}
+  if(!t||!t.owner||!Array.isArray(t.questions)||t.questions.length!==10||t.questions.some(q=>!q.q||!Array.isArray(q.opts)||q.opts.length!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))throw new Error('invalid quiz');
   activeQuiz=t;
   return true;
  }catch(e){activeQuiz=null;toast('Ссылка повреждена или скопирована не полностью');return false}
