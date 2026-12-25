@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
         });
         clearTimeout(timer);
         const value = (await response.text()).trim();
-        if (response.ok && /^https:\/\/(tinyurl\.com|is\.gd)\/[A-Za-z0-9_-]+$/.test(value)) {
+        if (response.ok && /^https:\/\/is\.gd\/[A-Za-z0-9_-]+$/.test(value)) {
           return res.status(200).json({ shortUrl: value });
         }
       } catch (_) {}
