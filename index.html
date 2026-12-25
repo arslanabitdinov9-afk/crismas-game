@@ -214,7 +214,7 @@ function showCreatorQuestion(){
 async function shareModal(){
  const longUrl=makeShareUrl();
  let shortUrl=longUrl;
- const cacheKey='elka_short_'+longUrl;
+ const cacheKey='elka_short_v2_'+longUrl;
  try{const cached=localStorage.getItem(cacheKey);if(cached)shortUrl=cached}catch(e){}
  const tgBase='https://t.me/share/url?text='+encodeURIComponent('Угадай мои ответы на ёлке друзей!')+'&url=';
  modal(`<div class="share-emblem">↗</div><h2>Твоя ёлка готова!</h2><p class="sub">Подготавливаю короткую ссылку для Telegram…</p><label class="sub">Ссылка на ёлку</label><a class="share-link" id="shareAnchor" href="${shortUrl}" target="_blank" rel="noopener">${shortUrl}</a><input class="field" id="shareUrl" readonly value="${shortUrl.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" aria-label="Короткая ссылка"><div class="row"><button class="btn full" id="copyLink">Скопировать ссылку</button><a class="btn secondary full tg-anchor" id="tgLink" href="${tgBase+encodeURIComponent(shortUrl)}" target="_blank" rel="noopener">Отправить в Telegram</a></div><p class="notice" id="shortStatus">Ссылка будет короткой и откроет именно эту ёлку.</p><button class="btn ghost full" style="margin-top:12px" id="closeShare">Готово</button>`);
