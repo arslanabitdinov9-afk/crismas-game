@@ -223,7 +223,7 @@ async function shareModal(){
  $('closeShare').onclick=closeModal;
  if(shortUrl!==longUrl){applyUrl(shortUrl);$('shortStatus').textContent='Готово! Отправляй короткую ссылку другу.';return}
  try{
-  const response=await fetch('/api/shorten',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:longUrl})});
+  const response=await fetch('https://crismas-game.vercel.app/api/shorten',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:longUrl})});
   const result=await response.json();
   if(!response.ok||!result.shortUrl)throw new Error(result.error||'Не удалось сократить ссылку');
   shortUrl=result.shortUrl;
