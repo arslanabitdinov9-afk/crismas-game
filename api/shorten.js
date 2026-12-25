@@ -27,9 +27,9 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: 'Недопустимый адрес ссылки' });
     }
 
-    // Use is.gd only: TinyURL links were failing in Chrome with ERR_QUIC_PROTOCOL_ERROR.
+    // da.gd shortener API.
     const providers = [
-      'https://is.gd/create.php?format=simple&url=' + encodeURIComponent(target)
+      'https://da.gd/s?url=' + encodeURIComponent(target)
     ];
 
     for (const endpoint of providers) {
